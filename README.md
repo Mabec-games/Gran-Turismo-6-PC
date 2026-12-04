@@ -103,6 +103,8 @@ On top of that comes a **patched emulator build** (below) that changes RPCS3 its
 
 ### Changes since v1.2-beta2
 
+* **Update now (Issue #58):** the new-version banner can update the launcher in place and restart it. No more unzipping and moving the `data\` folder; the game, its updates and your saves are kept.
+* **Desktop shortcut (Issue #57):** **Create desktop shortcut** under PLAY adds a *Gran Turismo 6* icon (Windows `.lnk`, Linux `.desktop`, also in the app menu) that starts the game directly with your current settings.
 * **Logitech G25 / G27 / Driving Force GT on Windows (Issues #61, #67):** face buttons (✕ ○ △ □) no longer turn into other buttons in game (e.g. 2nd gear acting as ○), and force feedback works. The emulator was connecting the real wheel straight to GT6 and ignoring the launcher's wheel set-up; it now always uses the set-up from the wizard.
 * **New-version notice:** the launcher checks GitHub when it starts and shows a banner under the version number when any newer release is published (beta or stable, e.g. v1.2-beta4, v1.2, v1.4), with a **Download** link. It stays silent when offline. Works from this version on; older builds don't have it.
 * **Fixed 1–5 FPS on the car delivery and part install screens (Issues #40, #42):** *Disable ZCull occlusion queries* is on again by default and in **Auto-configure**. v1.2 Beta had turned the queries on, which made the emulator stall about once a second on these screens on both AMD and NVIDIA. Existing settings are switched over once on the first start; untick it under Advanced only if cars flicker on London / Madrid / the kart tracks.
@@ -128,6 +130,16 @@ Get **v1.2 (Beta)** from [Releases](../../releases):
 
 1. **Setup** tab: *Install firmware* → *Add ISO* (or let it find your image) → controllers → *Download & install updates* (1.22).
 2. Press **PLAY**.
+3. Optional: **Create desktop shortcut** (under PLAY) puts a *Gran Turismo 6* icon on your desktop that starts the
+   game straight away with your current settings, without opening the launcher.
+
+### Updating the launcher
+
+When a newer version is out, a banner under the version number offers **Update now**. The launcher downloads the
+new version, checks it against the release checksums and restarts. Your game, its updates, settings, mods and
+saves stay where they are; nothing is reinstalled. (v1.2-beta8 and older don't have the button yet: update those
+once by hand. On Windows, unzip the new version and move your old `data\` folder into it; on Linux, replace the
+AppImage file.)
 
 > ⏱️ **The very first start of 1.22 takes about 30 minutes, once**: ~8 min compiling, then the game's
 > own *"Installing... approx. 20 mins left"* screen (steady 60 FPS, it's working). Later starts take

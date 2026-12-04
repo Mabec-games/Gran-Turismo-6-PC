@@ -424,13 +424,71 @@ class MainWindow(QMainWindow):
             return
         from html import escape
         from . import __version__
+        from . import launcherupdate
+        self._update_rel = rel
         kind = tr("beta") if rel.get("prerelease") else tr("release")
-        self.update_lbl.setText(
-            f'{tr("New launcher")} {kind} {escape(rel["tag"])} {tr("available")} - '
-            f'<a style="color:#ffffff; font-weight:700;" href="{escape(rel["url"], quote=True)}">{tr("Download")}</a>')
+        link = '<a style="color:#ffffff; font-weight:700;" href="{}">{}</a>'
+        links = link.format(escape(rel["url"], quote=True), tr("Download"))
+        if launcherupdate.available(rel):
+            links = link.format("#update", tr("Update now")) + " · " + links
+        self.update_lbl.setText(f'{tr("New launcher")} {kind} {escape(rel["tag"])} {tr("available")} - {links}')
         self.update_lbl.setToolTip(f'{tr("You have")} v{__version__}')
         self.update_lbl.setVisible(True)
         self._append_log(f"Launcher update available: {rel['tag']} (you have {__version__}) - {rel['url']}")
+
+    def _on_update_link(self, href: str) -> None:
+        if href == "#update":
+            self.update_launcher()
+        else:
+            QDesktopServices.openUrl(QUrl(href))
+
+    def update_launcher(self) -> None:
+        """Download, verify and install the newer launcher, then restart (#58)."""
+        from . import launcherupdate
+        rel = getattr(self, "_update_rel", None)
+        if not rel:
+            return
+        if self.proc:
+            QMessageBox.information(self, tr("Update launcher"), tr("Close the game first, then update the launcher."))
+            return
+        msg = tr("Update the launcher to {tag}?").format(tag=rel["tag"]) + "\n\n" + tr(
+            "The launcher downloads the new version, checks it and restarts. Your game, updates, "
+            "settings, mods and saves stay where they are.")
+        if QMessageBox.question(self, tr("Update launcher"), msg) != QMessageBox.StandardButton.Yes:
+            return
+
+        def work(job):
+            path = launcherupdate.download(rel, job.progress, job.cancel_event)
+            launcherupdate.apply(path, job.progress)
+            return True
+
+        def done(_res):
+            self.core.save()
+            self._append_log(f"Launcher update to {rel['tag']} installed, restarting")
+            try:
+                launcherupdate.restart()
+            except OSError as e:
+                QMessageBox.information(self, tr("Update launcher"),
+                                        tr("The update is installed. Start the launcher again.") + f"\n\n{e}")
+            QApplication.instance().quit()
+
+        self._run(tr("Update launcher"), work, done)
+
+    def create_shortcut(self) -> None:
+        """Desktop shortcut that starts the game directly with the saved settings (#57)."""
+        from . import shortcut
+        try:
+            self.core.save()
+            path = shortcut.create()
+        except Exception as e:  # noqa: BLE001
+            self._append_log(traceback.format_exc())
+            QMessageBox.warning(self, tr("Desktop shortcut"), str(e))
+            return
+        self._append_log(f"desktop shortcut created: {path}")
+        QMessageBox.information(self, tr("Desktop shortcut"), tr(
+            "Created \"Gran Turismo 6\" on your desktop. It starts the game directly with the "
+            "current game and settings. Change settings here in the launcher at any time; "
+            "the shortcut always uses the latest ones."))
 
     # ------------------------------------------------------------------ left panel
     def _build_left(self) -> QWidget:
@@ -444,7 +502,8 @@ class MainWindow(QMainWindow):
         self.update_lbl = label("", 10, True, "update")
         self.update_lbl.setTextFormat(Qt.TextFormat.RichText)
         self.update_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
-        self.update_lbl.setOpenExternalLinks(True)
+        self.update_lbl.setOpenExternalLinks(False)
+        self.update_lbl.linkActivated.connect(self._on_update_link)
         self.update_lbl.setVisible(False)
         v.addWidget(self.update_lbl)
         v.addStretch(1)
@@ -471,6 +530,11 @@ class MainWindow(QMainWindow):
         self.cancel_btn.hide()
         row.addWidget(self.cancel_btn)
         v.addLayout(row)
+        self.shortcut_btn = QPushButton("Create desktop shortcut")
+        self.shortcut_btn.setToolTip("Start Gran Turismo 6 straight from the desktop with the current settings, "
+                                     "without opening the launcher.")
+        self.shortcut_btn.clicked.connect(self.create_shortcut)
+        v.addWidget(self.shortcut_btn)
         self.lan_quick = QCheckBox("LAN mode (secret lanmode)")
         self.lan_quick.toggled.connect(lambda b: self._set("lan_enabled", b))
         v.addWidget(self.lan_quick)
@@ -1553,6 +1617,7 @@ class MainWindow(QMainWindow):
         busy = self.job is not None
         self.play_btn.setEnabled(ready and not busy and self.proc is None)
         self.play_btn.setText(tr("RUNNING") if self.proc else tr("PLAY"))
+        self.shortcut_btn.setEnabled(ready)
         self._fill_patch_list()
 
     def _on_game_changed(self, _i) -> None:

@@ -115,6 +115,15 @@ jobs:
           }
           Write-Host "SMOKE TEST PASSED"
 
+      - name: Smoke test in-place launcher update (#58)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $t = Join-Path $env:RUNNER_TEMP "selfupdate"
+          Expand-Archive dist\GT6-Launcher-win64.zip -DestinationPath $t -Force
+          python packaging\smoke_selfupdate.py (Join-Path $t "GT6-Launcher") dist\GT6-Launcher-win64.zip
+          if ($LASTEXITCODE -ne 0) { throw "in-place update smoke test failed" }
+
       - uses: actions/upload-artifact@v4
         with:
           name: GT6-Launcher-win64

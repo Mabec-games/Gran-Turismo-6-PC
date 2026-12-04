@@ -57,8 +57,11 @@ def newer_release(current: str, releases: list[dict]) -> Optional[dict]:
             best, best_key = r, key
     if best is None:
         return None
+    assets = {a["name"]: {"url": a.get("browser_download_url", ""), "size": a.get("size") or 0}
+              for a in best.get("assets") or [] if a.get("name") and a.get("browser_download_url")}
     return {"tag": best.get("tag_name", ""), "name": best.get("name") or best.get("tag_name", ""),
-            "url": best.get("html_url") or RELEASES_PAGE, "prerelease": bool(best.get("prerelease"))}
+            "url": best.get("html_url") or RELEASES_PAGE, "prerelease": bool(best.get("prerelease")),
+            "assets": assets}
 
 
 def fetch_releases(timeout: float = 10.0) -> list[dict]:

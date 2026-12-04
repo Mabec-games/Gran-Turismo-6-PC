@@ -88,6 +88,8 @@ chmod +x "$WORK/AppRun"
 
 export ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1
 export LDAI_OUTPUT="${LDAI_OUTPUT:-$OUT/GT6-Launcher-x86_64.AppImage}"
+# release asset name, so "Update now" downloads the same flavour (main or Ubuntu/SDL2) - #58
+basename "$LDAI_OUTPUT" > "$APPDIR/usr/share/gt6-launcher/package-asset"
 # No -e: the PyInstaller bundle already carries its libraries; linuxdeploy only packs.
 linuxdeploy --appdir "$APPDIR" --custom-apprun "$WORK/AppRun" \
   -d "$APPDIR/usr/share/applications/gt6-launcher.desktop" \

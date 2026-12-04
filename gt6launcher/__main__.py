@@ -76,7 +76,11 @@ def cli(argv: list[str]) -> int:
     elif a.cmd == "prepare":
         print("\n".join(core.prepare(entry(a.title))))
     elif a.cmd == "play":
-        return core.launch(entry(a.title)).wait()
+        try:
+            return core.launch(entry(a.title)).wait()
+        except (Exception, SystemExit) as e:  # noqa: BLE001 - desktop shortcut: show why
+            _play_error(str(e) or type(e).__name__)
+            return 1
     elif a.cmd == "mod-import":
         print(mods.stage_download(a.path, _progress))
     elif a.cmd == "mod-install":
@@ -89,6 +93,21 @@ def cli(argv: list[str]) -> int:
         while mods.installed_stack(g.title_id):
             print("removed", mods.uninstall_top(g.title_id))
     return 0
+
+
+def _play_error(msg: str) -> None:
+    """`play` is what the desktop shortcut runs: there is no console, so show a message box."""
+    if msg.startswith("no such game"):
+        msg = "No game is set up yet. Open the GT6 Launcher and finish the Setup tab first."
+    print(msg, file=sys.stderr)
+    if sys.stderr is not None and sys.stderr.isatty():
+        return
+    try:
+        from PySide6.QtWidgets import QApplication, QMessageBox
+        app = QApplication.instance() or QApplication(sys.argv[:1])  # noqa: F841
+        QMessageBox.warning(None, "Gran Turismo 6", f"{msg}\n\nOpen the GT6 Launcher to fix this.")
+    except Exception:  # noqa: BLE001 - no GUI available
+        pass
 
 
 def _diag_dlldir() -> int:
