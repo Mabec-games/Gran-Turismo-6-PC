@@ -1,7 +1,8 @@
 """Check GitHub for a newer launcher release.
 
-Every user is told about any newer published release, beta or stable (e.g. a 1.2-beta3
-build is told about 1.2-beta4, 1.2, 1.3 or 2.0). ``__version__`` must match the release
+Beta builds are told about any newer published release, beta or stable (e.g. a 1.2-beta3
+build is told about 1.2-beta4, 1.2, 1.3 or 2.0). Stable builds are only told about newer
+stable releases, so "Update now" never moves a stable user onto a beta. ``__version__`` must match the release
 tag (``1.2-beta3`` for tag ``v1.2-beta3``). Drafts and tags that are not version numbers
 are ignored. Network errors are silent: the check must never get in the way of starting
 the game.
@@ -42,16 +43,18 @@ def is_prerelease_version(text: str) -> bool:
 
 
 def newer_release(current: str, releases: list[dict]) -> Optional[dict]:
-    """The newest published release (beta or stable) newer than ``current``, or None."""
+    """The newest published release newer than ``current``, or None. A stable ``current``
+    only considers stable releases; a pre-release considers both."""
     cur = parse_version(current)
     if cur is None:
         return None
+    stable_only = cur[3] == _STABLE
     best, best_key = None, cur
     for r in releases:
         if r.get("draft"):
             continue
         key = parse_version(r.get("tag_name", ""))
-        if key is None:
+        if key is None or (stable_only and (key[3] != _STABLE or r.get("prerelease"))):
             continue
         if key > best_key:
             best, best_key = r, key
