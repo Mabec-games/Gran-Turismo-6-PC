@@ -103,6 +103,7 @@ On top of that comes a **patched emulator build** (below) that changes RPCS3 its
 
 ### Changes since v1.2-beta2
 
+* **Logitech G25 / G27 / Driving Force GT on Windows (Issues #61, #67):** face buttons (✕ ○ △ □) no longer turn into other buttons in game (e.g. 2nd gear acting as ○), and force feedback works. The emulator was connecting the real wheel straight to GT6 and ignoring the launcher's wheel set-up; it now always uses the set-up from the wizard.
 * **New-version notice:** the launcher checks GitHub when it starts and shows a banner under the version number when any newer release is published (beta or stable, e.g. v1.2-beta4, v1.2, v1.4), with a **Download** link. It stays silent when offline. Works from this version on; older builds don't have it.
 * **Fixed 1–5 FPS on the car delivery and part install screens (Issues #40, #42):** *Disable ZCull occlusion queries* is on again by default and in **Auto-configure**. v1.2 Beta had turned the queries on, which made the emulator stall about once a second on these screens on both AMD and NVIDIA. Existing settings are switched over once on the first start; untick it under Advanced only if cars flicker on London / Madrid / the kart tracks.
 * **Steam Deck OLED:** now detected as a handheld, so **Auto-configure** picks the 720p handheld profile instead of 1080p / 150%.
