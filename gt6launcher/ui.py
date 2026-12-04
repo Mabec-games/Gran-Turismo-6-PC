@@ -2543,7 +2543,7 @@ class WheelWizard(QDialog):
             if self.hit_control is not None:
                 if self.hit_control.get("type") == "axis":
                     self._update_axis_meter_release(self.hit_control, now)
-                if self._is_released(self.hit_control, now):
+                if self._is_released(self.hit_control, now) or self._axis_settled(self.hit_control, now):
                     self.i += 1
                     self._start_step()
             return
@@ -2622,6 +2622,7 @@ class WheelWizard(QDialog):
         what = f"{hit['type']} {hit['id']}" + (f" {hit['hat']}" if hit["hat"] else "")
         self.status.setText(f"OK - {what}. Release it...")
         self.phase = "release"
+        self._settle_val, self._settle_since = None, 0.0
 
     def _update_axis_meter_wait(self, now: list[dict], exclude: set, allowed: Optional[set[int]]) -> None:
         """Show live axis movement as 0-100% of the capture threshold during axis calibration."""
@@ -2664,6 +2665,22 @@ class WheelWizard(QDialog):
                     self.axis_bar.setValue(pct)
                     self.axis_pct_lbl.setText(f"{pct}%")
                 break
+
+    def _axis_settled(self, hit: dict, now: list[dict]) -> bool:
+        """Issue #55 (G920): the wizard waited forever at "Release it..." when the captured axis
+        rested somewhere other than the value it expected (the wheel was already centred and
+        nothing happened). Once the captured axis has stayed still for 1.5 s, count it as released."""
+        if hit.get("type") != "axis":
+            return False
+        di = next((i for i, d in enumerate(self.js.devices) if d["type_id"] == hit["device_type_id"]), None)
+        if di is None or di >= len(now) or hit["id"] >= len(now[di].get("axes", [])):
+            return False
+        val, t = now[di]["axes"][hit["id"]], __import__("time").time()
+        prev = getattr(self, "_settle_val", None)
+        if prev is None or abs(val - prev) > 0x7FFF * 0.03:
+            self._settle_val, self._settle_since = val, t
+            return False
+        return t - self._settle_since >= 1.5
 
     def _is_released(self, hit: dict, now: list[dict]) -> bool:
         """Check if the specific control that was just calibrated has been released/centered."""
