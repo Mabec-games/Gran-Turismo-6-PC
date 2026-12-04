@@ -172,6 +172,7 @@ _PS1 = r"""
 $ErrorActionPreference = 'Stop'
 $app = '{app}'
 $new = '{new}'
+$stage = '{stage}'
 $log = '{log}'
 function Log($m) {{ Add-Content -LiteralPath $log -Value ("{{0:s}} {{1}}" -f (Get-Date), $m) }}
 try {{
@@ -196,7 +197,7 @@ try {{
     & robocopy (Join-Path $new 'rpcs3') (Join-Path $app 'rpcs3') /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) {{ throw "robocopy rpcs3 failed ($LASTEXITCODE)" }}
   }}
-  Remove-Item -LiteralPath $new -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
   Log "done"
 }} catch {{
   Log "failed: $_"
@@ -239,7 +240,7 @@ def _apply_windows(zip_path: str, progress: ProgressFn, restart: bool = True) ->
     script = os.path.join(work, "apply-update.ps1")
     q = lambda p: p.replace("'", "''")  # noqa: E731 - PowerShell single-quoted string
     with open(script, "w", encoding="utf-8-sig") as f:
-        f.write(_PS1.format(app=q(app), new=q(root), log=q(os.path.join(work, "update.log")), pid=os.getpid(),
+        f.write(_PS1.format(app=q(app), new=q(root), stage=q(staging), log=q(os.path.join(work, "update.log")), pid=os.getpid(),
                          restart="$true" if restart else "$false"))
     from .rpcs3 import _popen  # keeps the launcher's DLL directory out of the child
     flags = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED_PROCESS | NEW_PROCESS_GROUP | NO_WINDOW
