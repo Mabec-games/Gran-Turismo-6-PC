@@ -6,6 +6,7 @@ import platform
 import re
 import shlex
 import subprocess
+import sys
 import time
 import zipfile
 from datetime import datetime
@@ -244,7 +245,9 @@ def build_system_info_text(settings=None, entry=None) -> str:
         f"GPU: {gpu}",
         f"RAM: {ram_gb:.1f} GiB" if ram_gb else f"RAM: {rpcs3_hw['RAM']}",
         f"Handheld detected: {bool(cpu_info.get('is_handheld'))}",
-        f"PCIe narrow-link detected: {bool(cpu_info.get('is_pcie_bottleneck'))}",
+        f"PCIe Bottleneck Fix (Issue #36) matches this PC: {profile.is_pcie_narrow_profile(cpu_info, gpu)}",
+        "PCIe narrow link (Linux sysfs): "
+        + (str(bool(cpu_info.get('is_pcie_bottleneck'))) if sys.platform == "linux" else "not checked on this OS"),
     ]
     if entry is not None:
         lines.append(f"Selected game: {entry.title_id} (version {entry.installed or '01.00'})")
@@ -257,6 +260,7 @@ def build_system_info_text(settings=None, entry=None) -> str:
             f"  render_path={settings.render_path}, upscaler={settings.upscaler}, aa={settings.aa}",
             f"  spu_block_size={settings.spu_block_size}, thread_scheduler={settings.thread_scheduler}",
             f"  strict_rendering={settings.strict_rendering}, zcull_accuracy={settings.zcull_accuracy}, zcull_queries_disabled={settings.zcull_queries_disabled}",
+            f"  use_rebar={settings.use_rebar}",
             f"  controller_mode={settings.controller_mode}, controller_device={settings.controller_device or '(auto)'}",
             f"  wheel_enabled={settings.wheel_enabled}, wheel_name={settings.wheel_name or '(none)'}",
         ]

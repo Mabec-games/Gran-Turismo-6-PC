@@ -253,6 +253,10 @@ STRINGS: dict[str, str] = {
         "RSX メモリタイリングを処理",
     "Asynchronous texture streaming":
         "非同期テクスチャストリーミング",
+    "Use Re-BAR for GPU uploads":
+        "GPU へのアップロードに Re-BAR を使用",
+    "Needs Resizable BAR / Smart Access Memory on in the BIOS. Can speed up uploads to the GPU; it does not help the PCIe Bottleneck Fix (Issue #36). RPCS3 uses normal memory if the BAR is too small.":
+        "BIOS で Resizable BAR / Smart Access Memory を有効にする必要があります。GPU へのアップロードが速くなる場合があります。PCIe ボトルネック対策（Issue #36）には効果がありません。BAR が小さすぎる場合、RPCS3 は通常のメモリを使います。",
     "Audio time stretching":
         "オーディオタイムストレッチ",
     "Feral GameMode":

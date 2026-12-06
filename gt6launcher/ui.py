@@ -955,6 +955,8 @@ class MainWindow(QMainWindow):
             ("handle_tiled_memory", "Handle RSX memory tiling",
              "Fixes coloured noise over driver names / HUD text in races (recommended)."),
             ("async_texture_streaming", "Asynchronous texture streaming", ""),
+            ("use_rebar", "Use Re-BAR for GPU uploads",
+             "Needs Resizable BAR / Smart Access Memory on in the BIOS. Can speed up uploads to the GPU; it does not help the PCIe Bottleneck Fix (Issue #36). RPCS3 uses normal memory if the BAR is too small."),
             ("audio_time_stretch", "Audio time stretching", "Smoother audio when the game slows down."),
             ("use_gamemode", "Feral GameMode", ""),
             ("use_mangohud", "MangoHud overlay", ""),

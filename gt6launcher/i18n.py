@@ -212,6 +212,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Multithreaded RSX": "多线程 RSX",
         "Handle RSX memory tiling": "处理 RSX 平铺显存",
         "Asynchronous texture streaming": "异步纹理流式加载",
+        "Use Re-BAR for GPU uploads": "使用 Re-BAR 进行 GPU 上传",
+        "Needs Resizable BAR / Smart Access Memory on in the BIOS. Can speed up uploads to the GPU; it does not help the PCIe Bottleneck Fix (Issue #36). RPCS3 uses normal memory if the BAR is too small.": "需要在 BIOS 中开启 Resizable BAR / Smart Access Memory。可加快向 GPU 上传数据；对 PCIe 瓶颈修复（Issue #36）没有帮助。BAR 太小时 RPCS3 会改用普通内存。",
         "Audio time stretching": "音频时间拉伸",
         "Feral GameMode": "Feral GameMode 游戏加速",
         "MangoHud overlay": "MangoHud 硬件监控浮层",

@@ -300,6 +300,32 @@ def detect_cpu_info() -> dict[str, Any]:
     }
 
 
+# GPUs with a narrow PCIe bus (x8 or x4 lanes: RTX 5060, 4060, 3050, RX 7600, 6600, etc.)
+PCIE_X8_GPUS = ("5060", "4060", "3050", "7600", "6600", "6650", "6500", "6400", "5500", "a380", "a310")
+# PCIe 3.0 vs PCIe 4.0+ motherboards/chipsets
+PCIE3_CHIPSETS = ("b450", "b350", "a320", "x370", "x470", "a520", "h310", "b360", "b365", "h370", "z370", "z390", "h410", "b460", "h470", "z490", "h510")
+PCIE4_PLUS_CHIPSETS = ("b550", "x570", "b650", "x670", "b850", "x870", "z590", "b560", "h570", "z690", "b660", "h670", "z790", "b760", "h770", "z890", "b860")
+
+
+def is_pcie_narrow_profile(cpu_info: dict[str, Any], gpu_name: str) -> bool:
+    """True if auto-configuration picks the PCIe Bottleneck Fix (Issue #36) for this PC.
+
+    Goes by GPU and board name (an x8 card on a PCIe 3.0 chipset), plus the Linux sysfs link
+    check. No link check on Windows: the name rule covers it (#74)."""
+    dmi_l = (cpu_info.get("dmi_info", "") or cpu_info.get("board_name", "")).lower()
+    cpu_l = (cpu_info.get("name", "") or "").lower()
+    gpu_l = (gpu_name or "").lower()
+    is_pcie_x8_gpu = any(g in gpu_l for g in PCIE_X8_GPUS)
+    is_pcie3_board = any(c in dmi_l for c in PCIE3_CHIPSETS)
+    is_pcie4_plus_board = any(c in dmi_l for c in PCIE4_PLUS_CHIPSETS)
+    # Issue #36: RTX 5060 on B450 / ASUS PRIME B450M-K with Ryzen 5 5600 (or unknown board with 5600+5060, unless known PCIe 4.0+)
+    is_issue36_exact = "5060" in gpu_l and ("b450" in dmi_l or ("5600" in cpu_l and not is_pcie4_plus_board))
+    # Narrow PCIe bus bottleneck (Issue #36): RSX thread saturated by color buffer readback over PCIe 3.0 x8 (~8 GB/s)
+    return is_issue36_exact or (
+        is_pcie_x8_gpu and (is_pcie3_board or bool(cpu_info.get("is_pcie_bottleneck", False)))
+    )
+
+
 def recommend_settings_for_hardware(cpu_info: dict[str, Any], gpu_name: str, ram_gb: float) -> tuple[dict[str, Any], list[str]]:
     """Determine the optimal GT6 settings based on detected CPU, GPU, and RAM."""
     cpu_name = cpu_info.get("name", "Generic CPU")
@@ -308,30 +334,10 @@ def recommend_settings_for_hardware(cpu_info: dict[str, Any], gpu_name: str, ram
     is_handheld_cpu = cpu_info.get("is_handheld", False)
     dmi_info = cpu_info.get("dmi_info", "") or cpu_info.get("board_name", "")
     dmi_l = dmi_info.lower()
-    cpu_l = cpu_name.lower()
     gpu_l = (gpu_name or "").lower()
-    is_pcie_bus_limited = cpu_info.get("is_pcie_bottleneck", False)
 
-    # Detect GPUs with narrow PCIe bus (e.g. x8 or x4 lanes: RTX 5060, 4060, 3050, RX 7600, 6600, etc.)
-    pcie_x8_gpus = ("5060", "4060", "3050", "7600", "6600", "6650", "6500", "6400", "5500", "a380", "a310")
-    is_pcie_x8_gpu = any(g in gpu_l for g in pcie_x8_gpus)
-
-    # Detect PCIe 3.0 vs PCIe 4.0+ motherboards/chipsets
-    pcie3_chipsets = ("b450", "b350", "a320", "x370", "x470", "a520", "h310", "b360", "b365", "h370", "z370", "z390", "h410", "b460", "h470", "z490", "h510")
-    pcie4_plus_chipsets = ("b550", "x570", "b650", "x670", "b850", "x870", "z590", "b560", "h570", "z690", "b660", "h670", "z790", "b760", "h770", "z890", "b860")
-    is_pcie3_board = any(c in dmi_l for c in pcie3_chipsets)
-    is_pcie4_plus_board = any(c in dmi_l for c in pcie4_plus_chipsets)
-
-    # Issue #36: RTX 5060 on B450 / ASUS PRIME B450M-K with Ryzen 5 5600 (or unknown board with 5600+5060, unless known PCIe 4.0+)
-    is_issue36_exact = "5060" in gpu_l and (
-        "b450" in dmi_l or "prime b450m-k" in dmi_l or ("5600" in cpu_l and not is_pcie4_plus_board)
-    )
-
-    # Narrow PCIe bus bottleneck (Issue #36): RSX thread saturated by color buffer readback over PCIe 3.0 x8 (~8 GB/s)
-    is_pcie_bandwidth_bottleneck = (
-        is_issue36_exact
-        or (is_pcie_x8_gpu and (is_pcie3_board or is_pcie_bus_limited))
-    )
+    is_pcie3_board = any(c in dmi_l for c in PCIE3_CHIPSETS)
+    is_pcie_bandwidth_bottleneck = is_pcie_narrow_profile(cpu_info, gpu_name)
 
     is_amd = any(x in gpu_l for x in ("amd", "radeon"))
     is_discrete_gpu = any(x in gpu_l for x in ("rtx", "gtx", "rx ", "radeon pro", "arc a", "arc b", "arc(tm) a", "arc(tm) b", "quadro"))
@@ -465,6 +471,9 @@ class Settings:
     accurate_rsx_reservation: bool = True
     multithreaded_rsx: bool = False
     async_texture_streaming: bool = False
+    # Vulkan uploads through Resizable BAR memory (#74). Off by default, as in RPCS3; RPCS3 falls
+    # back to normal memory when the BAR is too small, so it is safe to turn on
+    use_rebar: bool = False
     # GT6 binds tiled RSX memory (cellGcmSetTile); without this the race standings/name
     # strip and other HUD text can show coloured noise blocks
     handle_tiled_memory: bool = True
@@ -580,7 +589,8 @@ def build_custom_config(s: Settings, version: str | None, title_id: str = "") ->
         "Anisotropic Filter Override": s.anisotropic,
         "Output Scaling Mode": out_mode,
         "FidelityFX CAS Sharpening Intensity": s.cas_sharpening,
-        "Vulkan": {"Asynchronous Texture Streaming": s.async_texture_streaming},
+        "Vulkan": {"Asynchronous Texture Streaming": s.async_texture_streaming,
+                   "Use Re-BAR for GPU uploads": s.use_rebar},
         "Performance Overlay": {"Enabled": s.performance_overlay, "Enable Framerate Graph": s.performance_overlay,
                                 "Enable Frametime Graph": s.performance_overlay, "Detail level": "Medium"},
     }
