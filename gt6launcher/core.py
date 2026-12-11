@@ -450,7 +450,11 @@ class Core:
         except (AttributeError, OSError, ValueError):
             pass
 
-        for adapter in self.gpu_adapters():
+        # Only the GPU RPCS3 will actually use: the chosen adapter, else its default (the first one).
+        # Checking every adapter warned about an unused iGPU on hybrid laptops.
+        adapters = self.gpu_adapters()
+        chosen = getattr(self.settings, "gpu_adapter", "") or ""
+        for adapter in ([chosen] if chosen else adapters[:1]):
             is_low, msg = self.check_gpu_low_vram(adapter)
             if is_low and msg:
                 warnings.append(f"{adapter}: {msg}")

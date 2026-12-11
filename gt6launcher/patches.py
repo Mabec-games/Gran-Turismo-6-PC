@@ -276,6 +276,54 @@ def _apply_patch_version_bumps(text: str, bumps: dict[tuple[str, str], str]) -> 
     return "".join(out)
 
 
+# Upstream fix (AlexHaust/granturismo-RPCS3-patches PR #1, GT6 #74): with "Disable MLAA" the
+# 1.22 glare blurs read 8-bit data as FP16 past each level's edge -> NaN/negative R and B ->
+# green tint. Four extra instructions per blur program zero such texels. Applied here until
+# upstream merges it; skipped automatically once the downloaded file contains it.
+_GUARD_ASM = [
+    ("1E020B00", "SGE R1.xyzw H0, |H0|"), ("C9001C9D", None), ("C9000005", None), ("C8003FE1", None),
+    ("06020800", "MIN R1.xy R1.xyxy, R1.zwzw"), ("88041C9C", None), ("DC040001", None), ("C8003FE1", None),
+    ("03020800", "MIN R1.x R1.xxxx, R1.yyyy [set CC]"), ("00041C9C", None), ("AA040000", None), ("C8003FE1", None),
+    ("1E810100", "MOV H0.xyzw R1.xxxx (if CC.x == 0) [END]"), ("00040008", None), ("C8000001", None), ("C8003FE1", None),
+]
+# (last-MUL address, first free address after it, new microcode size address, old size, new size)
+_GUARD_SITES = [
+    ("0x015527F0", "0x01552810", "0x016A492C", "0x00000840", "0x00000880"),
+    ("0x01553F90", "0x01553FB0", "0x016A4A4C", "0x00000FC0", "0x00001000"),
+]
+
+
+def _apply_glare_nan_guard(text: str) -> str:
+    if "0x01552810" in text or "0x01553FB0" in text:
+        return text  # upstream already has it (or already applied)
+    nl = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(nl)
+    out = list(lines)
+
+    def find(addr: str, val: str | None = None) -> int:
+        hits = [i for i, l in enumerate(out)
+                if f"be32, {addr}," in l and (val is None or val in l)]
+        if len(hits) != 1:
+            raise ValueError(addr)
+        return hits[0]
+    try:
+        for mul, free, size_addr, old, new in _GUARD_SITES:
+            i = find(mul, "0x1E810240")
+            out[i] = out[i].replace("0x1E810240", "0x1E800240").replace(" [END]", "")
+            j = find(size_addr, old)
+            out[j] = out[j].replace(old, new)
+            # insert after the last zero-padding word before the guard (free-8 .. free-4)
+            k = find(f"0x{int(free, 16) - 4:08X}", "0x00000000")
+            base = int(free, 16)
+            ins = ["    # NaN guard (GT6-Launcher, from AlexHaust patches PR #1): zero NaN/negative glare texels"]
+            for n, (w, c) in enumerate(_GUARD_ASM):
+                ins.append(f"    - [ be32, 0x{base + 4 * n:08X}, 0x{w} ]" + (f" # {c}" if c else ""))
+            out[k + 1:k + 1] = ins
+    except ValueError:
+        return text  # file layout changed upstream; leave it untouched
+    return nl.join(out)
+
+
 def install_patch_files(rpcs3_cfg_dir: str, extra_title_files: dict[str, str]) -> None:
     """Copy patch databases into RPCS3's patches folder."""
     dst = os.path.join(rpcs3_cfg_dir, "patches")
@@ -284,9 +332,9 @@ def install_patch_files(rpcs3_cfg_dir: str, extra_title_files: dict[str, str]) -
     for f in patch_files():
         bn = os.path.basename(f)
         out_path = os.path.join(dst, bn)
-        if bn == "imported_patch.yml" and bumps:
-            with open(f, "r", encoding="utf-8") as fh:
-                text = fh.read()
+        if bn == "imported_patch.yml":
+            with open(f, "r", encoding="utf-8", newline="") as fh:
+                text = _apply_glare_nan_guard(fh.read())
             atomic_write(out_path, _apply_patch_version_bumps(text, bumps))
         else:
             shutil.copy2(f, out_path)
