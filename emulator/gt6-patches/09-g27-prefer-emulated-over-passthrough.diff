@@ -1,0 +1,25 @@
+diff --git a/rpcs3/Emu/Cell/lv2/sys_usbd.cpp b/rpcs3/Emu/Cell/lv2/sys_usbd.cpp
+index 29d68cbdb..b845b57af 100644
+--- a/rpcs3/Emu/Cell/lv2/sys_usbd.cpp
++++ b/rpcs3/Emu/Cell/lv2/sys_usbd.cpp
+@@ -402,6 +402,20 @@ void usb_handler_thread::perform_scan()
+ 				{
+ 					continue;
+ 				}
++#elif defined(HAVE_SDL3)
++				// GT6 build: on Windows libusb opens HID wheels without a WinUSB driver, so a real
++				// Logitech G25/G27/DFGT got passed through and replaced the emulated G27. The game
++				// then read the wheel's raw buttons (launcher mapping ignored, buttons scrambled)
++				// and every force feedback write failed. Prefer the emulated G27 when it is enabled.
++				if (entry.make_instance == &usb_device_logitech_g27::make_instance)
++				{
++					g_cfg_logitech_g27.load();
++					if (g_cfg_logitech_g27.enabled.get())
++					{
++						sys_usbd.success("Not passing through %s: the emulated Logitech G27 is enabled", std::basic_string(entry.device_name));
++						continue;
++					}
++				}
+ #endif
+ 				sys_usbd.success("Found device: %s", std::basic_string(entry.device_name));
+ 				libusb_ref_device(dev);
