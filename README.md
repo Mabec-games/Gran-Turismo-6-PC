@@ -5,7 +5,7 @@
 <h1 align="center">Gran Turismo 6 PC</h1>
 
 <p align="center">
-  <b>Version 1.2 (Beta)</b> · Linux &amp; Windows<br>
+  <b>Version 1.2</b> · Linux &amp; Windows<br>
   Gran Turismo 6, one of the hardest PlayStation 3 games to emulate, set up for PC in one download:
   a GT6-tuned emulator, the official updates, modern graphics options, gamepads and racing wheels,
   mods, LAN racing and more, behind a single <b>PLAY</b> button.
@@ -18,7 +18,7 @@
 > **You need your own copy of Gran Turismo 6.** No game files, firmware or keys are included or
 > downloaded from unofficial sources. You add a disc image (`.iso`) you made from your own disc.
 >
-> ⚠️ **Beta notice:** v1.2 is a Beta release. **Not all hardware configurations, handhelds, and racing wheels have been tested and verified on physical hardware.** Feedback and bug reports are very welcome — use **Log → Save current logs** to export a `.zip` bundle with your system specs, logs, and crash reports.
+> ℹ️ **Hardware coverage:** **Not all hardware configurations, handhelds, and racing wheels have been tested and verified on physical hardware.** Feedback and bug reports are very welcome — use **Log → Save current logs** to export a `.zip` bundle with your system specs, logs, and crash reports.
 
 ---
 
@@ -85,7 +85,7 @@ On top of that comes a **patched emulator build** (below) that changes RPCS3 its
   <img src="docs/img/launcher.jpg" alt="Launcher" width="860">
 </p>
 
-## What's new in v1.2 (Beta)
+## What's new in v1.2
 
 * **⚡ Auto-configure for my PC & Restore:** Detects your CPU (selecting `RPCS3 Alternative Scheduler` on Intel hybrid CPUs), GPU tier, motherboard/PCIe link, and system RAM (`Mega` SPU block size when 7+ GiB RAM is detected, `Safe` otherwise) to configure optimal settings in one click, with a **Restore previous settings** button next to it.
 * **PCIe 3.0 x8 GPU Bottleneck Fix (Issue #36):** Automatically detects narrow-link PCIe x8/x4 GPUs (such as RTX 5060 / 4060 / 3050 / RX 7600 / 6600) on PCIe 3.0 motherboards (B450, B350, A320, etc.) and applies `Force CPU Blit` + `Speedboost (disable Write Color Buffers)` + `Disable MLAA` + `100% scale + FSR` + `Lamp glare 0` so races can run at a full 60 FPS without green edge artifacts.
@@ -101,6 +101,12 @@ On top of that comes a **patched emulator build** (below) that changes RPCS3 its
 * **5.1 Surround Audio:** Advanced → **Audio output** offers **Stereo (2.0)** or **Surround 5.1** (RPCS3 `Audio Format`). Added in v1.2 Beta but missing from earlier notes.
 * **Language Switcher & Better Diagnostics:** Adds dynamic language switching (<img src="docs/img/flags/gb.png" width="20" height="15" alt="GB"> English / <img src="docs/img/flags/cn.png" width="20" height="15" alt="CN"> 简体中文 (Simplified Chinese) / <img src="docs/img/flags/fr.png" width="20" height="15" alt="FR"> Français (French) / <img src="docs/img/flags/jp.png" width="20" height="15" alt="JP"> 日本語 (Japanese)), automatic abnormal-exit crash reports, direct-RPCS3-launch detection, and an updated **Log → Save current logs** exporter that saves a `.zip` archive (`system-info.txt`, `launcher.log`, `RPCS3.log` preserving both header and tail, and recent crash reports) with an **Open folder** button.
 
+### Changes since v1.2-beta9
+
+* **Green tint with *No post AA* fixed (Issue #74):** with *Disable MLAA* (also used by the *Force CPU Blit* profile for PCIe 3.0 x8 GPUs) the sun and other bright lights could turn the screen green on 1.22. The launcher now adds AlexHaust's fix for the glare blur shaders (upstream PR #1) to the downloaded patch file. Tested at 200% with Force CPU Blit + Speedboost + No post AA at the Nürburgring.
+* **Re-BAR option and PCIe diagnostics (Issue #74):** the logs show whether the PCIe #36 profile matched your hardware, and Resizable BAR can be switched on for RPCS3.
+* **No more warning about the wrong GPU:** the *Hardware may struggle* notice only looks at the GPU you selected (or RPCS3's default), no longer at an unused integrated GPU on laptops.
+
 ### Changes since v1.2-beta2
 
 * **Update now (Issue #58):** the new-version banner can update the launcher in place and restart it. No more unzipping and moving the `data\` folder; the game, its updates and your saves are kept.
@@ -115,7 +121,7 @@ On top of that comes a **patched emulator build** (below) that changes RPCS3 its
 
 ## Download
 
-Get **v1.2 (Beta)** from [Releases](../../releases):
+Get **v1.2** from [Releases](../../releases):
 
 * **Linux (Ubuntu, Debian, Linux Mint, Pop!_OS, SteamOS & SDL2 distros):** `GT6-Launcher-Ubuntu-SDL2-x86_64.AppImage`. Built on Ubuntu 22.04 LTS (`GLIBC 2.35+`) with both SDL3 and SDL2 (`libSDL2-2.0.so.0`) gamepad/wheel support.
 * **Linux (Arch, CachyOS & rolling-release distros):** `GT6-Launcher-x86_64.AppImage`. Make it executable and start it.
@@ -164,7 +170,14 @@ AppImage file.)
 | UK | BCES01977 | ✔ | 1.22, 1.05 | – | – |
 | Japan / Asia / Latin America / PSN | | ✔ | partly | – | – |
 
-## Status of v1.2 (Beta)
+## Known issues
+
+* Green car lights / glow at sunset with the Career mod (#63): an RPCS3 emulator bug, also seen on stock RPCS3. Not fixed yet.
+* LAN: crash on four tracks when two or more players join (#43).
+* *Force CPU Blit* turns garage car pictures and Paint / Pit Service previews black (#44).
+* Still open: cars disappearing for a moment (#47), strong white glare / overexposure on the track surface (#45), and FPS drops in the default driving view (#65).
+
+## Status of v1.2
 
 > **Important:** Because v1.2 adds hardware auto-configuration, expanded handheld controller mappings, PCIe bottleneck workarounds, and updated racing wheel calibration, **not all PC hardware combinations, handhelds, and racing wheels have been tested and verified on physical hardware yet**.
 
